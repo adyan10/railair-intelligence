@@ -1,194 +1,244 @@
 # RailAir Intelligence — Environmental Intelligence Platform
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB.svg)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6.svg)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS%203.4-336791.svg)](https://postgis.net/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6.svg)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS-336791.svg)](https://postgis.net/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC.svg)](https://tailwindcss.com/)
-[![License](https://img.shields.io/badge/License-Proprietary-slate.svg)]()
+[![License](https://img.shields.io/badge/License-MIT-slate.svg)](./LICENSE)
 
-> **Evidence-based environmental intelligence, out-of-sample statistical forecasting, and statutory air-quality health risk assessment along Indian Railways transit corridors.**
+> **Evidence-based environmental intelligence, out-of-sample statistical forecasting, and statutory air-quality health risk assessment along the Meerut – Ghaziabad – New Delhi railway corridor.**
 
 ---
 
 ## 1. Project Overview & Purpose
 
-**RailAir Intelligence** links India's rail transport corridors with multi-source environmental datasets to quantify air-pollution exposure for passengers, transit operators, and urban policymakers.
+**RailAir Intelligence** links railway corridor operations with multi-source environmental datasets to analyze particulate air quality and passenger exposure proxies across the **Meerut – Ghaziabad – New Delhi Main Line (`CORR-MRT-DEL`)**.
 
-Historically, environmental monitoring and transit planning have operated in silos:
-- Ground-level Continuous Ambient Air Quality Monitoring Stations (**CAAQMS**) operated by the Central Pollution Control Board (**CPCB**) provide high-precision localized snapshots, but suffer from spatial gaps between transit junctions.
-- High-resolution atmospheric reanalysis models (such as the IIT Delhi gridded satellite-derived aerosol series) offer continuous spatial coverage across India, but operate on sub-chronic monthly intervals rather than instantaneous operational timescales.
-- Passenger journey planners quantify travel time and ticket fares while ignoring cumulative inhalation dosage across travel classes (AC vs. Non-AC) and diurnal exposure windows.
+Historically, environmental monitoring and rail transit planning operate in silos:
 
-RailAir Intelligence reconciles these sources along the flagship **New Delhi (NDLS) – Howrah (HWH)** trunk corridor (1,530 km, 185 stations), providing:
-1. Geospatial corridor analysis using PostGIS spatial indexes and bounding corridor buffers.
-2. Climatological anomaly detection and seasonal analysis across Indian meteorological cycles.
-3. Out-of-sample statistical forecasting with held-out chronological validation and prediction intervals.
-4. Deterministic health-risk advisory engine strictly aligned with **CPCB NAAQS (2009)** statutory standards, featuring temporal averaging-period compatibility safeguards.
+- Ground-level Continuous Ambient Air Quality Monitoring Stations (**CAAQMS**) operated by the Central Pollution Control Board (**CPCB**) provide regulatory snapshots, but monitoring coverage varies across suburban and peri-urban rail segments.
+- Gridded atmospheric aerosol models (such as the 10 km monthly PM2.5 / PM10 series from Zenodo Collection 2) provide continuous spatial coverage over the corridor envelope, but at monthly intervals rather than real-time operational timescales.
+- Railway timetables report travel duration and stops while ignoring cumulative particulate exposure along specific track segments.
+
+RailAir Intelligence unifies these layers for the **Meerut City (`MRT`) – New Delhi (`NDLS`)** corridor (**7 canonical stations**, **6 corridor segments**, **83.0 km** cumulative segment route distance):
+
+1. **Geospatial Corridor Analysis**: PostGIS spatial indexes (`GIST`, `EPSG:4326`) with automatic in-memory fallback over an **8×8 (64-cell)** 0.1° (~10 km) grid and corridor bounding envelope (`28.45°N–29.25°N, 77.05°E–77.95°E`).
+2. **Climatological Anomaly Detection & Seasonal Analysis**: Descriptive statistics with strict `null` preservation, Indian meteorological seasonal breakdowns, and 12-month climatology z-scores.
+3. **Out-of-Sample Statistical Forecasting**: Chronologically evaluated 1-to-12 month monthly PM2.5/PM10 forecasts trained on `2017–2021` (60 months) and tested on held-out `2022` (12 months).
+4. **Deterministic Health-Risk Advisory Engine**: Aligned with **CPCB NAAQS (2009)** statutory standards with strict averaging-period compatibility safeguards.
+5. **Timetable-Backed Journey Exposure Proxy**: Concentration-time exposure proxy (`µg·h/m³`) across **203 historical corridor trains** connecting the 7 canonical stations.
 
 ---
 
-## 2. Key Capabilities
+## 2. Corridor Stations & Geometry (`CORR-MRT-DEL`)
 
-- **Interactive Corridor Map & Geospatial Buffers**: Visualizes the 1,530 km NDLS–HWH trunk line with a 25 km spatial corridor buffer, querying 185 reconciled railway stations and surrounding CPCB monitoring stations.
-- **Multi-Source Environmental Fusion**:
-  - *Modelled Gridded Atmospheric Data*: 72 monthly periods (2017–2022) at 0.1° resolution from satellite AOD and chemical transport models (`zeonodo-data2`).
-  - *Observed Ground Telemetry*: Statutory ground sensor snapshots from CPCB CAAQMS stations (`cpcb_snapshot_2026`).
-- **Statistical Environmental Analysis Engine**:
-  - Full descriptive statistics (Mean, Median, Standard Deviation, IQR, 25th/75th percentiles).
-  - Strict null preservation (missing sensor observations are never coerced to zero).
+The baseline corridor connects **7 canonical stations** across **6 track segments** (`22 + 16 + 18 + 9 + 7 + 11 = 83.0 km` cumulative route distance; `71.8 km` straight corridor span in `CORR-MRT-DEL` metadata):
+
+| Station ID | CRIS Code | Station Name | Type | Cumulative Distance (km) | Latitude | Longitude |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: |
+| `MRT` | `MTC` | Meerut City Junction | `major` | 0.0 | 28.9845 | 77.7064 |
+| `MMU` | `MDNR` | Modinagar | `halt` | 22.0 | 28.8324 | 77.5803 |
+| `MNR` | `MUD` | Muradnagar | `halt` | 38.0 | 28.7762 | 77.5096 |
+| `GZB` | `GZB` | Ghaziabad Junction | `junction` | 56.0 | 28.6595 | 77.4246 |
+| `SAH` | `SBB` | Sahibabad Junction | `junction` | 65.0 | 28.6838 | 77.3613 |
+| `DSO` | `DSA` | Delhi Shahdara Junction | `halt` | 72.0 | 28.6730 | 77.2979 |
+| `NDLS` | `NDLS` | New Delhi Railway Station | `terminal` | 83.0 | 28.6419 | 77.2194 |
+
+*(Note: Corridor track polylines in the prototype are illustrative alignments for spatial visualization and are explicitly tagged with `dataKind: "simulated"` provenance.)*
+
+---
+
+## 3. Key Capabilities
+
+- **Interactive Corridor & Environmental Explorer Maps**:
+  - Corridor alignment view across the 7 canonical stations with diurnal hour scaling and Leaflet + MapLibre GL (`OpenFreeMap` vector tiles with CartoDB raster fallback).
+  - Environmental Explorer rendering the **64-cell** 0.1° (~10 km) PM2.5 / PM10 grid across **72 monthly periods (`2017-01` to `2022-12`)**, location inspection, and CPCB ground monitoring stations.
+- **Multi-Source Environmental Fusion (Strict Provenance Separation)**:
+  - *Modelled Gridded Atmospheric Estimates*: `9,216` monthly records (`4,608` PM2.5 + `4,608` PM10 across 64 cells × 72 months) from `2017–2022`.
+  - *Observed Ground Telemetry*: CPCB CAAQMS statutory snapshot (`cpcb_snapshot_2026`, `2026-10-24T21:30:00Z`) covering **530 unique stations nationally** (`3,710` rows parsed, `3,434` valid values, `276` missing readings preserved as `null`/`missing_na`), including **80 corridor stations (`560` readings)** within the Meerut–Ghaziabad–Delhi corridor envelope.
+  - *Satellite Column & Meteorology Reanalysis*: `159,129` variables (`CO`, `NO2`, `SO2`, `O3`, `HCHO`, `Temperature`, `DewPoint`, `Wind_U`, `Wind_V`) across `2023–2025`.
+- **Environmental Statistical Analysis Engine**:
+  - Descriptive statistics (Mean, Median, Standard Deviation, IQR, 25th/75th percentiles) with strict `null` preservation.
   - Indian meteorological seasonal breakdown (Winter, Pre-Monsoon, Monsoon, Post-Monsoon).
-  - Multi-year 12-month climatological baseline with standardized z-score anomaly detection.
+  - 12-month climatology baseline and standardized z-score anomaly detection.
 - **Out-of-Sample Statistical Forecasting**:
-  - 1-to-12 month recursive autoregressive forecasting using Seasonal Persistence and 12-Month Climatology models.
-  - Leakage-free chronological evaluation: trained on 2017–2021 (60 months) and evaluated on held-out 2022 data (12 months).
-  - Dynamic prediction intervals based on out-of-sample residual variance.
+  - 1-to-12 month recursive monthly forecasts comparing Seasonal-Naive (`y_{t-12}`) vs. 5-year Monthly Climatology.
+  - Leakage-free chronological evaluation: trained on `2017–2021` (60 months) and evaluated on held-out `2022` (12 months), with ~95% prediction intervals clipped at `0.0 µg/m³`.
 - **Statutory Health Risk Advisory Engine (CPCB NAAQS 2009)**:
-  - Exact deterministic rule evaluation based on Central Pollution Control Board breakpoints.
-  - Strict averaging-period compatibility guards: instantaneous sensor readings are never misrepresented as statutory 24-hour exceedances.
-  - Non-clinical guidance for the general public and sensitive populations (pediatric, geriatric, cardiopulmonary).
-  - Non-hardcoded confidence semantics (`not_estimated` for exact deterministic rules).
-- **Passenger Journey Exposure Calculator**:
-  - Cumulative particulate inhalation dosage modeling across trains (Rajdhani, Poorva, Kalka Mail).
-  - In-cabin air infiltration factors for air-conditioned (HEPA-filtered) vs. open-window sleeper coaches.
+  - Deterministic evaluation against CPCB NAAQS (2009) breakpoints with averaging-period compatibility guards (`24_hour_mean`, `monthly_mean`, `1_hour_snapshot`) and `confidence_level="not_estimated"`.
+- **Timetable-Backed Journey Exposure Calculator**:
+  - Computes concentration-time exposure proxies (`Σ(segment concentration × scaled travel hours)`, in `µg·h/m³`) across **203 historical corridor trains** (`2017-12-22` and `2015-08-03` timetable snapshots). Clearly labelled as an exposure proxy rather than an inhaled dose.
 
 ---
 
-## 3. System Architecture & Data Flow
+## 4. System Architecture & Data Flow
 
-```
-                      +-------------------------------------------------------------+
-                      |                      Web Frontend (React)                   |
-                      |  - Environmental Explorer        - Command Centre           |
-                      |  - Environmental AI Modal        - Journey Exposure Planner |
-                      +------------------------------+------------------------------+
-                                                     |
-                                                     | HTTP / REST (Vite Proxy)
-                                                     v
-                      +-------------------------------------------------------------+
-                      |                   FastAPI Backend Service                   |
-                      |  - Router: /api/v1/environmental/*                          |
-                      |  - Router: /api/v1/environmental/ai/*                       |
-                      |  - Pydantic v2 Schemas & Response Serializers               |
-                      +------------------------------+------------------------------+
-                                                     |
-                         +---------------------------+---------------------------+
-                         |                                                       |
-                         v                                                       v
-        +----------------------------------+                   +----------------------------------+
-        |   Environmental AI Engine        |                   |   PostgreSQL 16 + PostGIS 3.4    |
-        |  - Analysis: Climatology & Z     |                   |  - environmental_grid_cells      |
-        |  - Forecast: Seasonal Baselines  |                   |  - environmental_observations    |
-        |  - Advisory: CPCB 2009 Standards |                   |  - cpcb_ground_observations      |
-        |  - In-Memory Standalone Fallback |                   |  - stations & railway_corridors  |
-        +----------------------------------+                   +----------------------------------+
-                         |                                                       |
-                         +---------------------------+---------------------------+
-                                                     |
-                                                     v
-                                  +-------------------------------------+
-                                  |            Data Sources             |
-                                  |  1. IIT Delhi NetCDF (2017–2022)    |
-                                  |  2. CPCB CAAQMS Sensor Snapshot     |
-                                  |  3. Indian Railways Station GeoJSON |
-                                  +-------------------------------------+
+```text
++-------------------------------------------------------------------------+
+|                       Web Frontend (React 18 + Vite)                    |
+|  Routes: / (Landing), /overview, /corridor, /journey, /hotspots,        |
+|          /interventions, /explorer, /command-centre                     |
+|  Clients: environmentalApiClient (REST + client-side 64-cell fallback)  |
+|           mockRailairService + timetableService (203 corridor trains)   |
++------------------------------------+------------------------------------+
+                                     |  HTTP / REST (/api/v1/*)
+                                     |  Dev: Vite proxy -> 127.0.0.1:8000
+                                     v
++-------------------------------------------------------------------------+
+|                   FastAPI Backend Service (backend/app)                 |
+|  - Core: /api/v1/health, /api/v1/stations, /api/v1/corridor             |
+|  - Environmental: /api/v1/environmental/* (15 spatial & data endpoints) |
+|  - Environmental AI: /api/v1/environmental/ai/{analysis,forecast,advisory}
++------------------+-----------------------------------+------------------+
+                   |                                   |
+                   v                                   v
++----------------------------------+  +-----------------------------------+
+|   Domain & Environmental AI      |  |    Dual-Mode Persistence Layer    |
+|  - station_service               |  |  session.py (psycopg3 pool with   |
+|  - environmental_analysis        |  |  3s timeout & automatic fallback) |
+|  - environmental_forecasting     |  +-----------------+-----------------+
+|  - risk_advisory (CPCB 2009)     |                    |
++----------------------------------+         +----------+----------+
+                                             |                     |
+                                             v                     v
+                                      +-------------+   +-----------------+
+                                      | PostgreSQL  |   | In-Memory /     |
+                                      | 16 + PostGIS|   | File Fallback   |
+                                      | 3.4 (EPSG:  |   | (seed_data.py + |
+                                      | 4326, GIST) |   | backend-resources)
+                                      +-------------+   +-----------------+
 ```
 
 ---
 
-## 4. Repository Structure
+## 5. Repository Structure
 
-```
+```text
 railair-intelligence/
 ├── backend/
 │   ├── app/
 │   │   ├── api/v1/
+│   │   │   ├── router.py                           # API v1 router (/api/v1)
 │   │   │   └── endpoints/
-│   │   │       ├── environmental.py           # Core PostGIS environmental routes
-│   │   │       ├── environmental_ai.py        # Environmental AI (Analysis, Forecast, Advisory)
-│   │   │       ├── stations.py                # Reconciled railway stations
-│   │   │       └── corridor.py                # Corridor boundary & geometry
-│   │   ├── core/
-│   │   │   └── config.py                      # Application settings & environment
+│   │   │       ├── health.py                       # GET /api/v1/health
+│   │   │       ├── stations.py                     # GET /api/v1/stations & /{id}
+│   │   │       ├── corridor.py                     # GET /api/v1/corridor
+│   │   │       ├── environmental.py                # 15 spatial, grid, timeseries & CPCB routes
+│   │   │       └── environmental_ai.py             # /analysis, /forecast, /advisory
 │   │   ├── db/
-│   │   │   ├── connection.py                  # psycopg2 connection pool & fallback
-│   │   │   ├── ingest_cpcb.py                 # CPCB ground-sensor ingestion script
-│   │   │   ├── ingest_historical.py           # NetCDF gridded data ingestion
-│   │   │   └── migrate.py                     # SQL migration executor
+│   │   │   ├── migrations/
+│   │   │   │   ├── 001_initial_schema.sql          # Stations, corridors, provenance & baseline seeds
+│   │   │   │   └── 002_environmental_schema.sql    # Ground obs, gridded estimates, meteorology & runs
+│   │   │   ├── session.py                          # psycopg3 ConnectionPool & graceful fallback
+│   │   │   ├── migrator.py                         # Idempotent SQL migration runner
+│   │   │   ├── seed_data.py                        # 7 canonical MRT–NDLS stations & 6 segments
+│   │   │   ├── ingest_historical.py                # 9,216 gridded PM2.5/PM10 records loader
+│   │   │   └── ingest_cpcb_ground.py               # CPCB CAAQMS ground telemetry loader
 │   │   ├── models/
-│   │   │   ├── ai_schemas.py                  # Pydantic models for AI engine
-│   │   │   └── environmental_schemas.py       # Pydantic models for spatial endpoints
-│   │   └── services/
-│   │       ├── environmental_analysis.py      # Climatology, stats, z-scores
-│   │       ├── environmental_forecasting.py   # Statistical forecasting & evaluation
-│   │       ├── risk_advisory.py               # CPCB NAAQS 2009 deterministic advisory
-│   │       └── environmental_service.py       # Database querying & corridor filters
-│   ├── migrations/                            # SQL schema migrations (001 to 007)
-│   └── tests/                                 # Pytest suite (120 tests)
+│   │   │   ├── schemas.py                          # Core spatial & environmental Pydantic schemas
+│   │   │   └── ai_schemas.py                       # Analysis, forecast & advisory Pydantic schemas
+│   │   ├── services/
+│   │   │   ├── station_service.py                  # Canonical station & corridor domain service
+│   │   │   ├── environmental_service.py            # PostGIS queries & file-backed fallback engine
+│   │   │   ├── environmental_analysis.py           # Descriptive stats, seasons & z-score anomalies
+│   │   │   ├── environmental_forecasting.py        # 2017–21 train / 2022 test forecasting engine
+│   │   │   └── risk_advisory.py                    # CPCB NAAQS 2009 deterministic advisory engine
+│   │   ├── config.py                               # Pydantic settings (.env)
+│   │   └── main.py                                 # FastAPI app factory & CORS middleware
+│   ├── tests/                                      # 15 pytest modules (120 tests)
+│   ├── .env.example
+│   ├── README.md
+│   └── requirements.txt
+├── backend-resources/                              # Corridor station registries, timetables & audit scripts
+│   ├── claude-rail-timings/                        # Source timetable CSVs (203 corridor trains extracted)
+│   ├── claude-station-data/                        # Station GeoJSON & CSV registries
+│   ├── datameet-maps/isolated_data/                # DataMeet India & Uttar Pradesh station/census files
+│   ├── environmental-audit-output/                 # Dataset audit scripts & report
+│   ├── environmental-derived/                      # Extracted corridor_pm_monthly_2017_2022.json & metadata
+│   ├── station-reference/                          # Reconciled 7 canonical stations & normalized registry
+│   └── (gitignored local source data: data-gov-in/, mendeley-pollution-data/, zenodo-data/, zeonodo-data2/)
 ├── src/
 │   ├── components/
 │   │   ├── environmental/
-│   │   │   ├── EnvironmentalAiModal.tsx       # AI Analytics, Forecast & Advisory UI
-│   │   │   ├── EnvironmentalExplorerPage.tsx  # Map, gridded heatmap & station markers
-│   │   │   └── GroundStationMarker.tsx        # CPCB ground sensor popups
-│   │   └── journey/
-│   │       └── JourneyExposureModal.tsx       # Inhalation exposure calculator
-│   ├── services/
-│   │   └── environmentalApiClient.ts          # Frontend API client with fallback adapters
-│   ├── types/
-│   │   ├── environmental.ts                   # Core spatial & pollutant types
-│   │   └── environmentalAi.ts                 # Environmental AI TypeScript interfaces
-│   └── tests/                                 # Vitest suite (109 tests)
-├── docker-compose.yml                         # PostgreSQL 16 + PostGIS container definition
-├── package.json                               # Frontend dependencies & scripts
-├── pytest.ini                                 # Pytest configuration
-├── tsconfig.json                              # TypeScript strict configuration
-└── vite.config.ts                             # Vite configuration with API reverse proxy
+│   │   │   ├── DatasetCatalogModal.tsx
+│   │   │   ├── EnvironmentalAiModal.tsx            # AI Analysis, Forecast & Advisory modal
+│   │   │   ├── EnvironmentalExplorerMap.tsx        # 64-cell gridded raster + CPCB station map
+│   │   │   ├── HistoricalTimeline.tsx              # 72-month timeline playback controls
+│   │   │   └── LocationInspectorPanel.tsx
+│   │   ├── CorridorMap.tsx
+│   │   ├── DataQualityTable.tsx
+│   │   ├── HotspotTable.tsx
+│   │   ├── KpiCards.tsx
+│   │   ├── OpenFreeMapLayer.tsx
+│   │   ├── ScenarioChart.tsx
+│   │   ├── Shell.tsx
+│   │   ├── SimBanner.tsx
+│   │   └── TrendChart.tsx
+│   ├── context/EnvironmentalContext.tsx
+│   ├── data/mock/                                  # 7 stations, 6 segments, hotspots, trends, 203-train timetable
+│   ├── lib/                                        # exposure.ts, diurnal.ts, formatters.ts, mapConfig.ts
+│   ├── pages/                                      # 8 routed pages (Landing, Overview, Corridor, Journey, etc.)
+│   ├── services/                                   # environmentalApiClient, mockRailairService, timetableService
+│   ├── tests/                                      # 10 Vitest suites (113 tests)
+│   └── types/
+├── docker-compose.yml                              # PostgreSQL 16 + PostGIS 3.4 container definition
+├── eslint.config.js
+├── package.json
+├── pytest.ini
+├── tsconfig.json
+└── vite.config.ts                                  # Vite dev server & /api reverse proxy
 ```
 
 ---
 
-## 5. Technology Stack
+## 6. Technology Stack
 
-### Frontend
-- **Framework**: React 18.3.1
-- **Language**: TypeScript 5.5.3 (Strict type checking)
-- **Bundler & Tooling**: Vite 5.4.21
-- **Styling**: Tailwind CSS 3.4.17, PostCSS 8.4.49, Autoprefixer 10.4.20
-- **Data Visualization**: Recharts 2.15.1
-- **Icons**: Lucide React 0.344.0
-- **Testing**: Vitest 2.1.9
+### Frontend ([package.json](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/package.json))
 
-### Backend
-- **Framework**: FastAPI 0.115.0
-- **ASGI Server**: Uvicorn 0.31.0
-- **Data Validation**: Pydantic v2 (2.9.2)
-- **Database Driver**: psycopg2-binary 2.9.9 (Connection pooling with graceful in-memory fallback)
-- **Spatial Processing**: PostGIS 3.4
-- **Testing**: Pytest 9.1.1, Starlette TestClient, httpx
+- **Framework**: React `18.3.1`, React Router DOM `6.28.0`
+- **Language**: TypeScript `5.6.3` (strict type checking)
+- **Bundler & Tooling**: Vite `5.4.11`, ESLint `9.15.0`
+- **Styling**: Tailwind CSS `3.4.16`, PostCSS `8.4.49`, Autoprefixer `10.4.20`
+- **Mapping**: Leaflet `1.9.4`, React-Leaflet `4.2.1`, MapLibre GL `6.15.0`, `@maplibre/maplibre-gl-leaflet` `0.1.4`
+- **Data Visualization & Icons**: Recharts `2.13.3`, Lucide React `0.469.0`
+- **Testing**: Vitest `2.1.6`, `jsdom` `25.0.1`
 
-### Database & Infrastructure
+### Backend ([requirements.txt](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/backend/requirements.txt))
+
+- **Language & Framework**: Python `3.11`, FastAPI (`>=0.115.0,<0.163.0`)
+- **ASGI Server**: Uvicorn (`[standard]`)
+- **Validation & Settings**: Pydantic v2 (`>=2.8.0,<2.15.0`), `pydantic-settings`, `python-dotenv`
+- **Database Driver**: `psycopg[binary,pool]` (`>=3.2.0,<3.4.0`, psycopg3 with `ConnectionPool` and automatic fallback)
+- **Spatial Processing**: PostGIS `3.4` (`EPSG:4326`)
+- **Testing**: Pytest (`>=8.0.0,<10.0.0`), Starlette `TestClient`, `httpx`
+
+### Database & Infrastructure ([docker-compose.yml](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/docker-compose.yml))
+
 - **Container**: Docker Compose (`postgis/postgis:16-3.4`)
-- **Spatial Reference System**: WGS 84 (EPSG:4326) / Web Mercator (EPSG:3857)
+- **Spatial Reference System**: WGS 84 (`EPSG:4326`)
 
 ---
 
-## 6. Local Setup & Prerequisites
+## 7. Local Setup & Prerequisites
 
 ### Prerequisites
-- **Node.js**: v18.0.0 or higher (Tested on v24.15.0)
+
+- **Node.js**: v18.0.0 or higher
 - **Python**: v3.11.x (Recommended)
-- **Docker & Docker Compose**: (Optional, required only for database-backed mode)
-- **Git**: Installed and available in PATH
+- **Docker & Docker Compose**: Optional — required only for persistent PostgreSQL + PostGIS mode
+- **Git**: Installed and available in `PATH`
 
 ### Clone Repository
+
 ```powershell
 git clone https://github.com/adyan10/railair-intelligence.git
 cd railair-intelligence
 ```
 
 ### Backend Virtual Environment Setup
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -197,262 +247,266 @@ pip install -r backend/requirements.txt
 ```
 
 ### Frontend Dependencies Setup
+
 ```powershell
 npm install
 ```
 
 ---
 
-## 7. Environment Variables
+## 8. Environment Variables
 
-The backend and frontend use explicit, documented environment variables with robust defaults:
+Configuration is loaded by [config.py](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/backend/app/config.py) from `.env` in the working directory:
 
-### Backend (`backend/.env` or system environment)
 | Variable | Default Value | Description |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | `postgresql://railair_user:railair_secure_pass_2026@localhost:5432/railair_db` | PostgreSQL connection string |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/railair_db` | PostgreSQL + PostGIS connection string |
 | `HOST` | `127.0.0.1` | API server binding host |
 | `PORT` | `8000` | API server port |
 | `ENVIRONMENT` | `development` | Runtime environment (`development`, `production`, `test`) |
+| `API_V1_STR` | `/api/v1` | Base prefix for API v1 routes |
 
-*Note: If `DATABASE_URL` is omitted or PostgreSQL is unreachable, all backend endpoints automatically operate in resilient in-memory fallback mode.*
-
-### Frontend (`.env` or `.env.local`)
-| Variable | Default Value | Description |
-| :--- | :--- | :--- |
-| `VITE_API_URL` | `http://localhost:8000` | Backend API base URL for client requests |
+*Note: If `DATABASE_URL` is set to `""` (empty) or PostgreSQL is unreachable, backend endpoints fall back automatically to the in-memory / file-backed engine. Setting `DATABASE_URL=""` when running without Docker skips the 3-second pool connection timeout.*
 
 ---
 
-## 8. Database Setup, Migrations & Ingestion
+## 9. Database Setup, Migrations & Ingestion (Optional)
+
+If you want PostgreSQL + PostGIS persistence (`data_provider: "postgres_postgis"`):
 
 ### Start PostGIS Container
+
 ```powershell
-docker-compose up -d
+docker compose up -d
 ```
+
 Verify the container is healthy:
+
 ```powershell
 docker ps --filter "name=railair-postgis"
 ```
 
 ### Run SQL Migrations
-Executes all SQL migrations (`001_initial_schema.sql` through `007_cpcb_ground_observations.sql`):
+
+Applies `001_initial_schema.sql` and `002_environmental_schema.sql` from `backend/app/db/migrations/`:
+
 ```powershell
-.\.venv\Scripts\python -m app.db.migrate
+.\.venv\Scripts\python.exe -m backend.app.db.migrator --apply
+```
+
+Check migration status:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.app.db.migrator --status
 ```
 
 ### Ingest Data
-1. **Historical Monthly Gridded Data (NetCDF)**:
+
+1. **Historical Monthly Gridded Data (`9,216` records, 2017–2022)**:
+
    ```powershell
-   .\.venv\Scripts\python -m app.db.ingest_historical
+   .\.venv\Scripts\python.exe -m backend.app.db.ingest_historical
    ```
-2. **CPCB CAAQMS Ground Sensor Snapshot**:
+
+2. **CPCB CAAQMS Ground Sensor Snapshot (`3,710` rows across `530` stations)**:
+
    ```powershell
-   .\.venv\Scripts\python -m app.db.ingest_cpcb
+   .\.venv\Scripts\python.exe -m backend.app.db.ingest_cpcb_ground
    ```
 
 ---
 
-## 9. Backend Startup & API Documentation
+## 10. Running the Application & API Reference
 
-### Start Development Server
-From the repository root:
+Run **both** the backend and frontend in separate terminals from the repository root:
+
+### Terminal 1 — Start FastAPI Backend
+
 ```powershell
-$env:PYTHONPATH="backend"
-.\.venv\Scripts\uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.\.venv\Scripts\uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
-Interactive OpenAPI documentation will be available at:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
 
-### Verified API Endpoints
+Interactive OpenAPI documentation is served at:
 
-#### Core Spatial & Corridor Endpoints
-- `GET /health`: Healthcheck, database connection state, and dataset status.
-- `GET /api/v1/environmental/grid?pollutant=PM2.5&period=2022-12&corridor_only=true`: Gridded spatial observations filtered by corridor buffer.
-- `GET /api/v1/environmental/timeseries?pollutant=PM2.5&grid_id=cell_28_77`: Historical monthly time series for a grid cell or corridor mean.
-- `GET /api/v1/environmental/hotspots?pollutant=PM2.5&threshold=120.0`: Spatial anomaly hotspot detection.
-- `GET /api/v1/environmental/ground-stations?corridor_only=true`: CPCB ground-sensor observations and metadata.
+- **Swagger UI**: `http://127.0.0.1:8000/api/v1/docs`
+- **ReDoc**: `http://127.0.0.1:8000/api/v1/redoc`
 
-#### Environmental AI Engine Endpoints
-- `GET /api/v1/environmental/ai/analysis?dataset_type=gridded_historical&pollutant=PM2.5`
-  - Returns descriptive statistics, 4-season breakdown, 12-month historical climatology, and z-score anomalies.
-- `GET /api/v1/environmental/ai/forecast?pollutant=PM2.5&horizon_months=6`
-  - Returns 1-to-12 month statistical forecasts, held-out model evaluation metrics (MAE, RMSE), and prediction intervals.
-- `GET /api/v1/environmental/ai/advisory?pollutant=PM2.5&averaging_period=24_hour_mean`
-  - Returns deterministic CPCB NAAQS 2009 health risk classification, public guidance, and temporal compatibility safeguards.
+### Terminal 2 — Start Vite Frontend
 
----
-
-## 10. Frontend Startup & Production Build
-
-### Start Development Server
 ```powershell
 npm run dev
 ```
-The application will launch at `http://localhost:5173/`.
 
-### Run ESLint
-```powershell
-npm run lint
-```
+The UI launches at `http://localhost:5173/` and proxies `/api/*` requests to `http://localhost:8000` via [vite.config.ts](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/vite.config.ts).
 
-### Production Build
-```powershell
-npm run build
-```
-Generates optimized static assets in `dist/`.
+### Verified API Endpoints
+
+#### Core & Health
+
+- `GET /` — Service metadata and simulation provenance notice
+- `GET /api/v1/health` — Service health and PostgreSQL/PostGIS vs. standalone fallback status
+- `GET /api/v1/stations` & `GET /api/v1/stations/{station_id}` — 7 canonical Meerut–Delhi stations (`MRT`–`NDLS`)
+- `GET /api/v1/corridor` — `CORR-MRT-DEL` alignment, 6 segments, and baseline estimates
+
+#### Environmental Spatial & Telemetry (`/api/v1/environmental/*`)
+
+- `GET /api/v1/environmental/inventory` — Dataset registry & provenance metadata
+- `GET /api/v1/environmental/periods?pollutant=PM2.5` — 72 monthly periods (`2017-01` to `2022-12`)
+- `GET /api/v1/environmental/bounds` — Corridor bounding box & grid dimensions
+- `GET /api/v1/environmental/grid?pollutant=PM2.5&year=2022&month=12` — 64-cell 10 km grid for map rendering
+- `GET /api/v1/environmental/timeseries?grid_id=grid_28.67_77.24&pollutant=PM2.5` — 72-month time series for a grid cell or coordinates (`lat`, `lon`)
+- `GET /api/v1/environmental/summary?pollutant=PM2.5&year=2022&month=12` — Regional descriptive summary
+- `GET /api/v1/environmental/hotspots?pollutant=PM2.5&year=2022&month=12&limit=10` — Ranked regional hotspot grid cells
+- `GET /api/v1/environmental/inspect?lat=28.6419&lon=77.2194&pollutant=PM2.5&year=2022&month=12` — Nearest grid cell inspection + time series
+- `GET /api/v1/environmental/corridor-comparison?pollutant=PM2.5&year=2022&month=12` — Ambient grid comparison across the 7 canonical stations
+- `GET /api/v1/environmental/ground-stations?corridor_only=true` — CPCB ground-sensor observations (`80` corridor stations / `530` national)
+- `GET /api/v1/environmental/gridded/corridor`, `/meteorology`, `/observations`, `/variables`, `/coverage` — Additional gridded, Sentinel-5P/ERA5-Land meteorology, and unified query endpoints
+
+#### Environmental AI Engine (`/api/v1/environmental/ai/*`)
+
+- `GET /api/v1/environmental/ai/analysis?dataset_type=gridded_historical&pollutant=PM2.5` — Descriptive statistics, 4-season breakdown, 12-month climatology, and z-score anomalies
+- `GET /api/v1/environmental/ai/forecast?pollutant=PM2.5&horizon_months=6` — 1-to-12 month forecasts, held-out 2022 MAE/RMSE evaluation, and ~95% prediction intervals
+- `GET /api/v1/environmental/ai/advisory?pollutant=PM2.5&averaging_period=24_hour_mean` — Deterministic CPCB NAAQS (2009) health risk classification and averaging-period safeguards
 
 ---
 
 ## 11. Environmental Analysis Engine
 
-The Environmental Analysis Engine calculates deterministic statistics without arbitrary parameter fitting:
+The Environmental Analysis Engine ([environmental_analysis.py](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/backend/app/services/environmental_analysis.py)) computes deterministic statistics without arbitrary parameter fitting:
 
 1. **Non-Parametric & Parametric Statistics**:
    - Sample Mean: $\bar{x} = \frac{1}{N}\sum_{i=1}^N x_i$
    - Sample Standard Deviation: $s = \sqrt{\frac{1}{N-1}\sum_{i=1}^N (x_i - \bar{x})^2}$
-   - Median & Quartiles: Calculated via nearest-rank interpolation. Interquartile Range (IQR) = $Q_3 - Q_1$.
-   - **Strict Null Preservation**: Sensor dropouts and missing readings are preserved as `null`. They are excluded from denominators to avoid biasing means toward zero.
+   - Median & Quartiles: Interquartile Range $\text{IQR} = Q_3 - Q_1$
+   - **Strict Null Preservation**: Sensor dropouts and `NA` readings are preserved as `null` and excluded from denominators so missingness never biases means toward zero.
 
 2. **Meteorological Season Categorization (India)**:
    - **Winter**: December, January, February
-   - **Pre-Monsoon (Summer)**: March, April, May
+   - **Pre-Monsoon**: March, April, May
    - **Monsoon**: June, July, August, September
    - **Post-Monsoon**: October, November
 
 3. **Climatological Anomaly Detection**:
    - Multi-year baseline mean $\mu_m$ and standard deviation $\sigma_m$ are computed for each calendar month $m \in [1, 12]$.
    - Standardized Anomaly: $Z_t = \frac{x_t - \mu_m}{\sigma_m}$.
-   - Deviations are flagged as climatological anomalies for research without conflating statistical anomalies with statutory air-quality emergencies.
+   - Statistical anomalies are flagged without conflating climatological deviations with statutory air-quality emergencies.
 
 ---
 
 ## 12. Forecasting Methodology & Evaluation
 
-To prevent data leakage and ensure realistic validation, the forecasting engine implements an out-of-sample chronological evaluation protocol:
+To prevent data leakage, [environmental_forecasting.py](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/backend/app/services/environmental_forecasting.py) uses an out-of-sample chronological evaluation protocol:
 
 1. **Chronological Train/Test Partition**:
-   - **Training Set**: 2017-01 through 2021-12 (60 consecutive months).
-   - **Held-Out Test Set**: 2022-01 through 2022-12 (12 consecutive months).
-   - Random k-fold cross-validation is strictly avoided because temporal autocorrelation in time series causes severe optimistic bias.
+   - **Training Set**: `2017-01` through `2021-12` (60 consecutive months).
+   - **Held-Out Test Set**: `2022-01` through `2022-12` (12 consecutive months).
+   - Random shuffling and k-fold cross-validation are avoided to prevent temporal leakage.
 
 2. **Evaluated Models**:
-   - **Seasonal Persistence**: Forecasts each future month as the observed concentration from the exact same month of the previous year: $\hat{y}_{t+h} = y_{t+h-12}$.
-   - **12-Month Historical Climatology**: Forecasts each future month as the multi-year training mean for that calendar month: $\hat{y}_{t+h} = \bar{y}_{m}$.
+   - **Seasonal-Naive Baseline (`s-naive`)**: $\hat{y}_{t+h} = y_{t+h-12}$.
+   - **Climatological Multi-Year Monthly Mean**: $\hat{y}_{t+h} = \bar{y}_{m}$ computed over the training years.
 
 3. **Held-Out Accuracy Metrics**:
    - **Mean Absolute Error (MAE)**: $\text{MAE} = \frac{1}{n}\sum_{i=1}^n |y_i - \hat{y}_i|$
    - **Root Mean Squared Error (RMSE)**: $\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^n (y_i - \hat{y}_i)^2}$
-   - Model selection selects the minimum RMSE model on the held-out test year.
+   - Selects the lower-RMSE model on the held-out 2022 test year.
 
-4. **Prediction Uncertainty Intervals**:
-   - Bounds are computed as $\hat{y} \pm 1.96 \cdot s_e \cdot \sqrt{h/12}$, where $s_e$ is the out-of-sample standard error and $h$ is the forecast step ahead.
-   - Physical constraints are enforced: lower bounds are clipped at $0.0\ \mu\text{g/m}^3$ (pollutant concentrations cannot be negative).
+4. **Prediction Intervals & Constraints**:
+   - Prediction intervals use $\hat{y} \pm 1.96 \cdot \text{RMSE}_{\text{test}}$ (with physical lower clipping at $0.0\ \mu\text{g/m}^3$).
+   - Single-timestamp CPCB ground snapshots are explicitly rejected for time-series forecasting.
 
 ---
 
 ## 13. Public Advisory Methodology & Averaging-Period Safeguards
 
 ### Regulatory Foundation
-Advisories are evaluated deterministically against the **CPCB National Ambient Air Quality Standards (NAAQS 2009)** and National Air Quality Index (AQI) breakpoints:
+
+Advisories in [risk_advisory.py](file:///c:/Users/pulak/Downloads/RailAirRepo/railair-intelligence/backend/app/services/risk_advisory.py) are evaluated deterministically against **CPCB National Ambient Air Quality Standards (NAAQS 2009)** and National AQI concentration breakpoints:
 
 | Pollutant | CPCB 24-Hour Standard | CPCB Annual Standard | CPCB 1-Hour Standard | Unit |
-| :--- | :--- | :--- | :--- | :--- |
+| :--- | :---: | :---: | :---: | :--- |
 | **PM2.5** | 60 | 40 | *None* | $\mu\text{g/m}^3$ |
 | **PM10** | 100 | 60 | *None* | $\mu\text{g/m}^3$ |
 | **NO2** | 80 | 40 | *None* | $\mu\text{g/m}^3$ |
 | **SO2** | 80 | 50 | *None* | $\mu\text{g/m}^3$ |
-| **CO** | *None* | *None* | 4.0 | $\text{mg/m}^3$ |
-| **Ozone** | *None* | *None* | 180 | $\mu\text{g/m}^3$ |
+| **CO** | *None* | *None* | 4.0 *(8-hr: 2.0)* | $\text{mg/m}^3$ |
+| **OZONE** | *None* | *None* | 180 *(8-hr: 100)* | $\mu\text{g/m}^3$ |
 | **NH3** | 400 | 100 | *None* | $\mu\text{g/m}^3$ |
 
-### The Averaging-Period Safety Bug & Resolution
+### Averaging-Period Compatibility Safeguards
 
-#### Observed Bug
-In previous versions, toggling between **24-Hour Standard**, **Monthly Mean**, and **1-Hr Snapshot** displayed the exact same concentration (`105 µg/m³`), identical category (`POOR (RISK: HIGH)`), and a hardcoded `Confidence: HIGH` badge. This gave users the misleading impression that a single instantaneous reading or a 30-day gridded average was a verified 24-hour statutory exceedance.
-
-#### End-to-End Architectural Fix
 1. **Dynamic Data Sourcing**:
-   - `24_hour_mean`: Queries the statutory ground sensor snapshot (`cpcb_snapshot_2026`). Because it is an instantaneous reading, it is flagged as `is_instantaneous_snapshot=True`.
-   - `monthly_mean`: Dynamically switches source to the gridded atmospheric model (`zeonodo-data2`), retrieving the monthly average (`195.0 µg/m³`, dated `2022-12-01T00:00:00Z`).
-   - `1_hour_snapshot`: Retrieves the instantaneous ground observation (`104.6 µg/m³`, timestamped `2026-10-24T21:30:00Z`).
-2. **Strict Averaging-Period Compatibility**:
-   - **24-Hour Standard**: Under CPCB criteria, statutory 24-hour compliance requires continuous diurnal sampling (minimum 16 hours of valid data). A point-in-time snapshot cannot confirm a 24-hour exceedance. The engine returns `exceedance_status="unverified_averaging_period"`, category `"Unverified Period (Snapshot Data)"`, and risk `"insufficient_data"`.
-   - **Monthly Mean**: Because CPCB NAAQS 2009 defines no statutory monthly standard, monthly estimates return `category="Modelled Monthly Mean"` and `exceedance_status="unverified_averaging_period"`, preventing false statutory non-compliance declarations.
-   - **1-Hour Snapshot**: CPCB NAAQS 2009 defines 1-hour thresholds *only* for CO ($4.0\ \text{mg/m}^3$) and Ozone ($180\ \mu\text{g/m}^3$). For PM2.5, PM10, and NO2, the engine explicitly returns `exceedance_status="unverified_averaging_period"` and `risk_level="insufficient_data"`.
+   - `24_hour_mean` & `1_hour_snapshot`: Query the CPCB statutory ground snapshot (`2026-10-24T21:30:00Z`), automatically flagging `is_instantaneous_snapshot=True` when no explicit 24-hour average is supplied.
+   - `monthly_mean`: Switches dynamically to the validated monthly gridded dataset (`2017–2022`).
+2. **Compatibility Guards**:
+   - Instantaneous snapshots are never misrepresented as verified 24-hour NAAQS exceedances (`exceedance_status="unverified_averaging_period"`, `risk_level="insufficient_data"`).
+   - Monthly gridded means return `"Modelled Monthly Mean"` with `exceedance_status="unverified_averaging_period"`, since CPCB NAAQS defines no statutory monthly threshold.
+   - CPCB 1-hour thresholds are applied only to pollutants that define them (`CO` and `OZONE`).
 3. **Deterministic Confidence Representation**:
-   - Exact rule-based threshold evaluations do not have statistical confidence intervals. The hardcoded `Confidence: HIGH` badge was eliminated. The system reports `confidence_level="not_estimated"` across all deterministic advisory evaluations.
-4. **UI Safety Notice**:
-   - An explanatory warning banner renders when an unverified period is active, explaining the sampling requirements to users.
+   - Rule-based threshold checks report `confidence_level="not_estimated"` rather than a hardcoded statistical confidence badge.
 
 ---
 
 ## 14. Data Sources, Provenance & Limitations
 
-### 1. Gridded Historical Dataset (`zeonodo-data2`)
-- **Coverage**: 72 consecutive months from January 2017 to December 2022.
-- **Resolution**: 0.1° $\times$ 0.1° spatial grid covering the Northern India / Gangetic Plain rail corridor.
-- **Provenance**: IIT Delhi atmospheric aerosol NetCDF series derived from satellite Aerosol Optical Depth (AOD) and chemical transport modeling.
-- **Classification**: `modelled` gridded data.
-
-### 2. CPCB Ground Monitoring Snapshot (`cpcb_snapshot_2026`)
-- **Coverage**: 25 Continuous Ambient Air Quality Monitoring Stations (CAAQMS) intersecting the rail corridor.
-- **Timestamp**: Single point-in-time statutory snapshot from **2026-10-24 21:30:00 UTC**.
-- **Classification**: `measured` ground telemetry.
-- **Limitation**: The imported CPCB dataset is a fixed timestamped snapshot, not a continuous live streaming feed. It cannot be used for time-series forecasting.
-
-### 3. Non-Clinical Disclaimer
-Environmental advisories generated by RailAir Intelligence provide population-level protective guidance and environmental situational awareness. They do not constitute individualized clinical diagnoses or medical prescriptions. Individuals with pre-existing cardiovascular or respiratory conditions should consult qualified healthcare practitioners.
+1. **Gridded Historical Dataset (`zenodo_gridded_pm_v2` / `zeonodo-data2`)**:
+   - **Coverage**: `72` monthly periods (`2017-01` to `2022-12`) over an `8×8` (`64`-cell) `0.1°` (~10 km) corridor grid (`28.45°N–29.2°N, 77.1°E–77.9°E`; `9,216` records total).
+   - **Classification**: `modelled` gridded surface estimates.
+2. **CPCB Ground Monitoring Snapshot (`cpcb_snapshot_2026`)**:
+   - **Coverage**: `530` unique CAAQMS stations across India (`3,710` rows, `276` preserved as `null`), including `80` stations (`560` readings) in the Meerut–Ghaziabad–Delhi corridor bounding box (`28.45°N–29.25°N, 77.05°E–77.95°E`).
+   - **Timestamp**: Fixed snapshot at `2026-10-24T21:30:00Z`.
+   - **Classification**: `measured` ground telemetry (not a live streaming feed).
+3. **Historical Railway Timetable (`corridorTimetable.json`)**:
+   - **Coverage**: `203` trains serving the 7 Meerut–Ghaziabad–Delhi stations from `2017-12-22` and `2015-08-03` timetable snapshots.
+4. **Non-Clinical Disclaimer**:
+   - Advisories provide population-level environmental awareness only and do not constitute clinical diagnoses or medical advice. Journey exposure outputs (`µg·h/m³`) are concentration-time proxies, not measured inhaled doses.
 
 ---
 
 ## 15. Test Commands & Validation Workflow
 
-The platform maintains an automated test suite across both frontend and backend stacks:
-
 ### Backend Tests (Pytest)
+
 ```powershell
-.\.venv\Scripts\pytest backend
+.\.venv\Scripts\python.exe -m pytest -v
 ```
-*Expected: 120 passed in ~6 seconds.*
+
+*Expected: `120` collected — all `120` pass when PostgreSQL/PostGIS is running (`96` non-DB tests pass in standalone mode without Docker).*
 
 ### Frontend Tests (Vitest)
+
 ```powershell
-npm test -- --run
+npm test
 ```
-*Expected: 109 passed across 10 test files.*
+
+*Expected: `10` test files, `113` tests passed.*
 
 ### Static Analysis (ESLint)
+
 ```powershell
 npm run lint
 ```
-*Expected: 0 errors, 0 warnings.*
+
+*Expected: `0` errors, `0` warnings.*
 
 ### Production Build Verification
+
 ```powershell
 npm run build
 ```
-*Expected: Clean production build with Vite.*
 
-### Git Whitespace & Formatting Check
+*Expected: Clean TypeScript check (`tsc`) and Vite production bundle in `dist/`.*
+
+### Git Whitespace Check
+
 ```powershell
 git diff --check
 ```
-*Expected: Zero whitespace or newline errors.*
 
 ---
 
-## 16. Git Branch Workflow
+## 16. Known Limitations & Future Work
 
-- **`main`**: Target branch for production-ready, verified submissions.
-- **`feat/environmental-ai`**: Environmental AI engine, statistical forecasting, CPCB advisory engine, and averaging-period safety fixes.
-- **`feat/backend-mvp`**: PostGIS foundation, SQL migrations, station reconciliation, and spatial corridor endpoints.
-
----
-
-## 17. Known Limitations & Future Work
-
-1. **Continuous Telemetry Pipeline**: The current ground dataset is an imported snapshot from October 2026. Future iterations will integrate a Celery/Redis scheduled worker to ingest hourly live telemetry feeds from the CPCB Open Data portal.
-2. **Micro-Scale Dispersion Modeling**: The gridded dataset operates at 0.1° (~10 km) resolution. Future enhancements can incorporate local Gaussian line-source dispersion models for near-track locomotive emission plumes.
-3. **Mobile In-Cabin Telemetry**: Train exposure factors currently rely on empirical literature infiltration ratios (0.35 for AC coaches, 0.85 for Non-AC coaches). Future work will integrate on-train IoT sensor pods for empirical validation.
+1. **Continuous Telemetry Pipeline**: The CPCB ground dataset is a fixed timestamped snapshot (`2026-10-24T21:30:00Z`) rather than a live streaming feed.
+2. **Spatial Resolution**: The historical gridded dataset operates at `0.1°` (~10 km) grid resolution rather than hyper-local track-side dispersion.
+3. **Coach Infiltration & Dose Modeling**: Journey calculations currently model a segment concentration-time proxy (`µg·h/m³`) across historical timetable durations rather than coach-specific HVAC/open-window infiltration ratios or physiological breathing rates.
