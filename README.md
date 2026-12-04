@@ -21,7 +21,7 @@ Historically, environmental monitoring and transit planning have operated in sil
 - High-resolution atmospheric reanalysis models (such as the IIT Delhi gridded satellite-derived aerosol series) offer continuous spatial coverage across India, but operate on sub-chronic monthly intervals rather than instantaneous operational timescales.
 - Passenger journey planners quantify travel time and ticket fares while ignoring cumulative inhalation dosage across travel classes (AC vs. Non-AC) and diurnal exposure windows.
 
-RailAir Intelligence reconciles these sources along the flagship **New Delhi (NDLS) – Howrah (HWH)** trunk corridor (1,530 km, 185 stations), providing:
+RailAir Intelligence reconciles these sources along the flagship **New Delhi (NDLS) – Meerut (MRT)** trunk corridor (1,530 km, 185 stations), providing:
 1. Geospatial corridor analysis using PostGIS spatial indexes and bounding corridor buffers.
 2. Climatological anomaly detection and seasonal analysis across Indian meteorological cycles.
 3. Out-of-sample statistical forecasting with held-out chronological validation and prediction intervals.
