@@ -22,13 +22,12 @@ Historically, environmental monitoring and rail transit planning operate in silo
 - Gridded atmospheric aerosol models (such as the 10 km monthly PM2.5 / PM10 series from Zenodo Collection 2) provide continuous spatial coverage over the corridor envelope, but at monthly intervals rather than real-time operational timescales.
 - Railway timetables report travel duration and stops while ignoring cumulative particulate exposure along specific track segments.
 
-RailAir Intelligence unifies these layers for the **Meerut City (`MRT`) – New Delhi (`NDLS`)** corridor (**7 canonical stations**, **6 corridor segments**, **83.0 km** cumulative segment route distance):
+RailAir Intelligence reconciles these sources along the flagship **New Delhi (NDLS) – Howrah (HWH)** trunk corridor (1,530 km, 185 stations), providing:
 
-1. **Geospatial Corridor Analysis**: PostGIS spatial indexes (`GIST`, `EPSG:4326`) with automatic in-memory fallback over an **8×8 (64-cell)** 0.1° (~10 km) grid and corridor bounding envelope (`28.45°N–29.25°N, 77.05°E–77.95°E`).
-2. **Climatological Anomaly Detection & Seasonal Analysis**: Descriptive statistics with strict `null` preservation, Indian meteorological seasonal breakdowns, and 12-month climatology z-scores.
-3. **Out-of-Sample Statistical Forecasting**: Chronologically evaluated 1-to-12 month monthly PM2.5/PM10 forecasts trained on `2017–2021` (60 months) and tested on held-out `2022` (12 months).
-4. **Deterministic Health-Risk Advisory Engine**: Aligned with **CPCB NAAQS (2009)** statutory standards with strict averaging-period compatibility safeguards.
-5. **Timetable-Backed Journey Exposure Proxy**: Concentration-time exposure proxy (`µg·h/m³`) across **203 historical corridor trains** connecting the 7 canonical stations.
+1. Geospatial corridor analysis using PostGIS spatial indexes and bounding corridor buffers.
+2. Climatological anomaly detection and seasonal analysis across Indian meteorological cycles.
+3. Out-of-sample statistical forecasting with held-out chronological validation and prediction intervals.
+4. Deterministic health-risk advisory engine strictly aligned with **CPCB NAAQS (2009)** statutory standards, featuring temporal averaging-period compatibility safeguards.
 
 ---
 
